@@ -396,8 +396,9 @@ only its own shelf system, which duplicates curation state.
 
 - New module `cps/wings.py` in the fork reads the `virtual_libraries` JSON
   and evaluates each wing's expression to a set of book ids using
-  **cquarry's search engine** (`cquarry`, 1.11.1+ at the fork's floor,
-  installed editable from `~/.gitrepos/cquarry`:
+  **cquarry's search engine** (`cquarry`, 1.31.0+ at the fork's floor,
+  installed into the deployment venv from PyPI with the fork CI pinning
+  the matching git tag:
   `search(expr) -> set[int]`, a stdlib-faithful port of Calibre's expression
   grammar including `vl:` references, so the self-referential Unsorted wing
   parses correctly).
@@ -410,10 +411,11 @@ only its own shelf system, which duplicates curation state.
   renders the standard book grid filtered by `Books.id.in_(ids)`.
 - Wings are read-only views. Creating/editing wings happens in the library
   workflow (Calibre preferences / curation SQL), never from the web.
-- Dependency note: cquarry is installed editable from
-  `~/.gitrepos/cquarry`. This is the first cross-project consumption
-  of cquarry's search engine; it is a standing candidate for the
-  library-graduation conversation if it grows.
+- Dependency note: cquarry installs into the deployment venv from PyPI
+  (the fork CI pins the matching git tag). This is the first
+  cross-project consumption of cquarry's search engine; it is a
+  standing candidate for the library-graduation conversation if it
+  grows.
 
 ### 8.3 Saved Searches (cquarry 1.1)
 
@@ -651,7 +653,8 @@ expressible in it.
 This makes the search bar, not just wing evaluation, depend on cquarry. Per the
 project rule, that deepening is recorded here rather than passed over: cquarry
 is now load-bearing for the primary user-facing interaction. It remains a
-single editable install and the only approved dependency.
+single pinned install in the deployment venv and the only approved
+dependency.
 
 ## 14. Non-goals
 

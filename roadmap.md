@@ -805,7 +805,7 @@ hands; none of it is a code task.
       nav.navigation, so .navigation .badge already covers it) and the
       hover rule that restated the base colour is gone. check-theme
       green.)*
-- [ ] **The cquarry three-version skew (recorded 2026-09-13, open;
+- [x] **The cquarry three-version skew (recorded 2026-09-13;
       numbers refreshed 2026-09-29):** the deployment venv's dist-info
       says 1.8.0, the editable tree at ~/.gitrepos/cquarry is 1.23.2, and
       fork CI pins the v1.21.0 tag (bumped by fork 0.6.42; the
@@ -817,6 +817,12 @@ hands; none of it is a code task.
       dist-info catches up, and bump the CI pin deliberately per the
       892ab34d note. Neither is this lane; recorded so the next sweep
       does not re-derive it.
+      *(Resolved 2026-12-01 by fork 0.6.49, in two steps: the Python 3.15
+      venv rebuild (fork 0.6.48) killed the editable install and cquarry
+      re-entered as a truthful PyPI dist-info, and the 0.6.49 adoption
+      moved the CI pin to @v1.31.0 with the venv following from PyPI;
+      dist-info, CI pin, and the cquarry release tag now all agree at
+      1.31.0 and no editable tree exists.)*
 - [ ] **Blitz candidates:** the v0.9.9 lane above; reading-position sync
       (open the web reader at the recorded position: spec 8.5's display
       half shipped, the consume half does not exist; the fixture already
