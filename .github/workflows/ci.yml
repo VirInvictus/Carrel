@@ -5,12 +5,20 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     name: theme invariants
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The fork, beside this repo, so the logo-derivative byte-diffs run
       # here too (2026-09-15 gate: Carrel CI reddening on fork icon drift is
@@ -19,13 +27,13 @@ jobs:
       # script skips it with a note when the tools are absent, so CI
       # verifies the SVG byte-diff and leaves the renders to local
       # `just check`.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: VirInvictus/Carrel-calibre-web
           ref: smallscope
           path: fork
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
 
