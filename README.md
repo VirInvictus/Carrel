@@ -16,6 +16,8 @@ book metadata are set in a serif; every label, count, nav item and table header
 is mono. Surfaces stay in near-black so the covers are the most saturated thing
 on any page, and rows share hairline rules instead of floating as cards.
 
+> **Deployment warning:** Carrel deliberately removes authentication and binds to all interfaces. Anyone who can reach the server can access the library as its owner. Use only on a trusted, controlled network; do not expose it directly to the internet or an untrusted LAN. For broader access, restore authentication or use an authenticating reverse proxy and restrict direct access to the backend. See [the specification](spec.md) for the threat model.
+
 ## What lives where
 
 **This repo is the contract and the theme.** `spec.md` is authoritative:
