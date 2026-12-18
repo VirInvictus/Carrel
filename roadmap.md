@@ -11,7 +11,7 @@ when shipping; details and rationale live in `spec.md`.
 - [x] Project framework: README, spec.md, roadmap.md, patchnotes.md, CLAUDE.md,
       .gitignore, LICENSE (GPL-3.0), logo.svg, VERSION, justfile, theme/ stub
 - [x] Fork CLAUDE.md (brief; points here for the contract)
-- [x] Add both repos to `~/.gitrepos/CLAUDE.md` inventory
+- [x] Add both repos to `~/.gitrepos/AGENTS.md` inventory
 - [x] Venv swap: `pip uninstall calibreweb`; fork runs from source
       (`just serve`; the 0.6.26 tree has no src/ layout, editable install is
       not possible). Settings carry over via `CALIBRE_DBPATH=~/.calibre-web`
