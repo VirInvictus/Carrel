@@ -59,7 +59,7 @@ and safe to touch.
 
 ## 3. Base version and upstream policy
 
-- Base: calibre-web `0.6.26` (tag), Python 3.14 venv at `~/.local/share/carrel/venv/`.
+- Base: calibre-web `0.6.26` (tag), Python 3.15 venv at `~/.local/share/carrel/venv/`.
 - Versioning: the fork tracked upstream's number until 0.6.28, when it began
   carrying its own `STABLE_VERSION` in `cps/constants.py` (leapfrogging
   upstream's in-flight 0.6.27b); this repo's release identity lives in
@@ -396,7 +396,7 @@ only its own shelf system, which duplicates curation state.
 
 - New module `cps/wings.py` in the fork reads the `virtual_libraries` JSON
   and evaluates each wing's expression to a set of book ids using
-  **cquarry's search engine** (`cquarry`, 1.31.0+ at the fork's floor,
+  **cquarry's search engine** (`cquarry`, 2.18.0+ at the fork's floor,
   installed into the deployment venv from PyPI with the fork CI pinning
   the matching git tag:
   `search(expr) -> set[int]`, a stdlib-faithful port of Calibre's expression
@@ -637,6 +637,22 @@ a defect.
 
 A malformed query is a user error, not a 500: the parse failure is caught and
 the grammar's own message is shown in place of results.
+
+One deliberate deviation from blind parity, adopted with cquarry 2.17.2's
+opt-in guard (fork 0.6.51, VirInvictus/cquarry#169): a quoted `~` pattern
+whose unbounded quantifier nests inside another unbounded quantifier is
+refused before matching and answered as the malformed-query case above,
+on every route that resolves through the bar (`/search`, `/basic`,
+`/opds/search`). The engine's regex match holds the GIL, so such a
+pattern could stall every request thread for the length of the match,
+and no in-process timeout can cut it short; the bar's terms are
+untrusted request input, so the bar opts into the screen. The screen
+covers the bar's own input: a stored saved-search or wing body reached
+through `search:"Name"` / `vl:"Name"` still evaluates unscreened,
+deliberately, because those expressions are owner-authored in Calibre
+desktop and nothing over HTTP can write one. Ordinary
+regex searches, including grouped alternations such as
+`tags:"~(Fantasy|SciFi)"`, resolve untouched.
 
 ### 13.2a Advanced search is removed
 

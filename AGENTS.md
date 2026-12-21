@@ -83,7 +83,7 @@ All code lives in the fork.
   the stale-artifact month happened), `lint-selectors` (report-only
   selector-vs-DOM sweep; never gates), `serve` (run the fork), `test` (the
   fork's suite).
-- Deployment venv `~/.local/share/carrel/venv/` (Python 3.14) holds the dependencies;
+- Deployment venv `~/.local/share/carrel/venv/` (Python 3.15) holds the dependencies;
   the calibreweb wheel is uninstalled and the fork runs from source, because
   the 0.6.26 tree has no `src/` layout. calibre-web's own `app.db` in
   `~/.calibre-web/` is separate from the library and safe to touch.
