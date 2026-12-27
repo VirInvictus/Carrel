@@ -135,3 +135,7 @@ If this is useful to you and you would like to chip in:
   ```
   bc1qkge6zr45tzqfwfmvma2ylumt6mg7wlwmhr05yv
   ```
+
+## On the site
+
+The [Carrel entry](https://virinvictus.github.io/codex/carrel/) in the Vir Invictus software catalogue.
