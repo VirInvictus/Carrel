@@ -396,7 +396,7 @@ only its own shelf system, which duplicates curation state.
 
 - New module `cps/wings.py` in the fork reads the `virtual_libraries` JSON
   and evaluates each wing's expression to a set of book ids using
-  **cquarry's search engine** (`cquarry`, 2.18.0+ at the fork's floor,
+  **cquarry's search engine** (`cquarry`, 2.19.2+ at the fork's floor — 2.19.2 screens safe_regex inside expanded `search:`/`vl:` reference bodies (13.2), not only the typed expression),
   installed into the deployment venv from PyPI with the fork CI pinning
   the matching git tag:
   `search(expr) -> set[int]`, a stdlib-faithful port of Calibre's expression
