@@ -362,9 +362,15 @@ spec carries the contract for both repos and this swap had none of it: since
 - Library data still read through the ORM, read-only and low priority
   (boxed in the roadmap): `/basic_book`'s detail read, the entity overview
   pages (`/author`, `/series` and their siblings), the typeahead
-  endpoints, the custom-column lookup on the detail page, and in OPDS the
-  read, unread and shelf feeds and the Calibre-Companion JSON. The audio
-  branch of `read_book` left this list in fork 0.6.42.
+  endpoints, and in OPDS the read, unread and shelf feeds and the
+  Calibre-Companion JSON. The audio branch of `read_book` left this list in
+  fork 0.6.42, and the detail page's custom-column lookup in 0.6.55.
+- Custom columns on the detail page come from `build_detail()`, composite
+  columns included. The read column keeps its own badge (§5) and
+  `config_columns_to_ignore` applies. Empty values render nothing. cquarry's
+  template evaluator does not cover Calibre's whole template language: the
+  adapter resolves `{identifiers:select(key)}` itself, and any other function
+  renders nothing rather than an unevaluated value.
 - In the app DB by design: the state behind the hot/downloaded/archived
   grids (download counts, user downloads, archived state), kobo (off), and
   everything else in calibre-web's own `app.db`.
@@ -405,8 +411,9 @@ only its own shelf system, which duplicates curation state.
   **cquarry's search engine** (`search(expr) -> set[int]`, a
   stdlib-faithful port of Calibre's expression grammar including `vl:`
   references, so the self-referential Unsorted wing parses correctly).
-  The fork's floor is cquarry 2.19.2, the first release whose `safe_regex`
-  screen also covers `search:`/`vl:` bodies the search bar expands; the
+  The fork's floor is cquarry 3.21.1, the version its CI pins. The
+  `safe_regex` screen over the `search:`/`vl:` bodies the search bar expands
+  needs 2.19.2, and the reader's position check (§8.5) needs 3.15.0; the
   sidebar's own evaluation is unscreened (§13.2). It installs
   into the deployment venv from PyPI, with the fork CI pinning the
   matching git tag.
@@ -453,6 +460,16 @@ degrades to the same. Reading state itself stays write-only from Calibre's
 side; this surface never infers or sets it (see the library's rules on
 reading_status).
 
+The browser reader opens at a device position only when the browser has no
+bookmark of its own. The newest position for the format decides, validated
+with cquarry's `collapse_cfi()`: a range opens at its start, and a value that
+is not a complete CFI is dropped, so the book opens at the beginning.
+
+cquarry can also read annotations for export, entity notes, per-book `data/`
+files, Calibre's full-text index and a book's OPF. None is built: the library
+holds no data for them (checked 2027-01-01). The fork's roadmap records what
+reopens each one.
+
 ## 9. Testing
 
 - Fork tests live in `Carrel-calibre-web/tests/` (upstream keeps its
@@ -461,8 +478,8 @@ reading_status).
 - Fixture: a generated `metadata.db` whose table schema is dumped from a
   real Calibre library (`tests/calibre_schema.sql`; tables only, no
   triggers so inserts need no `title_sort`, FTS and custom_column tables
-  excluded), plus hand-written cc2 (enumeration) and cc5 (bool) columns
-  and a `preferences` row with wing expressions including a `vl:`
+  excluded), plus hand-written custom columns, one per datatype the detail
+  page renders, and a `preferences` row with wing expressions including a `vl:`
   cross-reference. Regenerate the dump if a future Calibre migration
   changes the schema.
 - Harness: boots the real app (`create_app`) in a sandbox `CALIBRE_DBPATH`,
