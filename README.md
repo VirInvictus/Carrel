@@ -16,7 +16,7 @@ book metadata are set in a serif; every label, count, nav item and table header
 is mono. Surfaces stay in near-black so the covers are the most saturated thing
 on any page, and rows share hairline rules instead of floating as cards.
 
-> **Deployment warning:** Carrel deliberately removes authentication and binds to all interfaces. Anyone who can reach the server can access the library as its owner. Use only on a trusted, controlled network; do not expose it directly to the internet or an untrusted LAN. For broader access, restore authentication or use an authenticating reverse proxy and restrict direct access to the backend. See [the specification](spec.md) for the threat model.
+> **Deployment warning:** Carrel deliberately removes authentication and binds to all interfaces. Anyone who can reach the server can access the library as its owner. Use only on a trusted, controlled network; do not expose it directly to the internet or an untrusted LAN. For broader access, restore authentication or use an authenticating reverse proxy and restrict direct access to the backend. Read [the specification](spec.md), §11.3, for the threat model before changing where this runs.
 
 ## What lives where
 
@@ -75,21 +75,19 @@ colour anywhere. See spec §4.3.
 ## Working on it
 
 ```sh
-just check        # the theme contract: palette closure, serif stack, no caliBlur
-just check-theme  # is the fork's vendored copy still the canonical one?
-just sync-theme   # vendor theme/kanagawa-dragon.css into the fork
-just sync-logo    # cut the fork's icon.svg/icon.png/favicon.ico from logo.svg
-just serve        # run the fork from source
-just test         # the fork's suite
+just check           # the theme contract: palette closure, font stacks, no caliBlur
+just check-theme     # is the fork's vendored copy still the canonical one?
+just sync            # vendor the theme and the logo, then run both checks
+just sync-theme      # only the stylesheet: theme/kanagawa-dragon.css into the fork
+just sync-logo       # only the logo: the fork's icon.svg/icon.png/favicon.ico
+just lint-selectors  # report sheet selectors and fork classes that do not meet
+just serve           # run the fork from source
+just test            # the fork's suite
 ```
 
 The deployment venv is `~/.local/share/carrel/venv/`; the `calibreweb` wheel is
 uninstalled and the fork runs from source, because the 0.6.26 tree has no
 `src/` layout and cannot be installed editable.
-
-> There is no authentication. The bind address is the only thing standing
-> between the library and the network, and it is currently `0.0.0.0`
-> deliberately. See spec §11.3 before changing where this runs.
 
 CI guards the theme's contract rather than running application code (there is
 none): it runs `scripts/check-theme.py`, the same file `just check` runs,
@@ -118,7 +116,7 @@ coupled by design: the images are the fork's, the contract is here.
 
 ## Status
 
-v0.9.10. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
+v0.9.11. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
 before 1.0: the sign-off boxes and opportunistic items. `patchnotes.md` has
 the history, newest first.
 

@@ -1,4 +1,45 @@
 # Patchnotes
+## 0.9.11 (2027-01-01): Reconcile the contract docs and the release record
+
+Documentation only. The theme, the guard and the fork are unchanged.
+
+- **The spec agrees with itself about regex screening (#27).** Section 13.2
+  still said saved-search and wing bodies reached from the search bar were
+  unscreened, while 8.2 said the opposite. The bar screens them as they are
+  expanded, since cquarry 2.19.2. Only the sidebar's own evaluation is
+  unscreened, and both sections now say so.
+- **The spec's list of remaining ORM reads is accurate (#27).** The audio
+  branch of `read_book` left it in fork 0.6.42. The entity overview pages, the
+  typeahead endpoints, the detail page's custom-column lookup and four OPDS
+  reads were missing from it and are now listed.
+- **The roadmap shows live work first (#30).** It opens with the four sign-off
+  items that 1.0.0 waits on and the opportunistic list, then the standing
+  decisions, then one table of shipped phases. The fifth sign-off item, syncing
+  the `cps` alias to the dotfiles repo, turned out to be done. The full logs
+  stay readable with `git show 0fe42ad:roadmap.md`. `project.done` is gone: it
+  repeated the sign-off list with an old count.
+- **The agent guide and README match the repo (#29).** `AGENTS.md` names both
+  scripts and the real version carriers. The README lists `just sync` and
+  `just lint-selectors`, and states the network-exposure warning once. Its
+  second warning called the bind address the control, which spec 11.3 denies.
+- **GitHub shows the right latest release (#28).** The backfilled v0.9.0 had
+  taken the Latest marker from v0.9.10, and ten backfilled titles began with a
+  raw `## `.
+
+Also recorded here, because it landed after 0.9.10 without an entry (#28):
+
+- **Contract.** Derived views serve the last good value while they rebuild in
+  the background (spec 6.3 and 8.2, 2026-11-04). The cquarry floor rose to
+  1.31.0, 2.18.0 and then 2.19.2, installed from PyPI. Spec 13.2 gained the
+  search bar's regex screen (2026-12-20).
+- **Repository.** `CLAUDE.md` became `AGENTS.md`, with a release-flow section.
+  The fork's queue moved to the fork's roadmap, and bugs for both repos moved to
+  this issue tracker. The README gained its status line, the deployment warning
+  and a link to the software catalogue.
+- **CI.** The workflow pins its actions by commit, runs with read-only
+  permissions and a timeout, and cancels superseded runs. Dependabot groups the
+  action updates. `FUNDING.yml` was added.
+
 ## 0.9.10 (2026-09-15)
 
 ### The final-blitz release: the audit lane executed, the guard hardened, the contract synced

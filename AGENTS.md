@@ -13,8 +13,10 @@ under an owned Kanagawa Dragon stylesheet.
 
 This repo holds the contract (`spec.md`), the phases (`roadmap.md`), the
 release history (`patchnotes.md`), the canonical theme (`theme/`), and the glue
-(`justfile`). It holds no application code; the one Python file is
-`scripts/check-theme.py`, the theme guard that `just check` and CI both run.
+(`justfile`). It holds no application code; the only Python is two stdlib
+scripts: `scripts/check-theme.py`, the theme guard that `just check` and CI
+both run, and `scripts/lint-selectors.py`, the report-only selector sweep
+behind `just lint-selectors`.
 All code lives in the fork.
 
 ## Hard rules
@@ -104,8 +106,8 @@ All code lives in the fork.
   browse session and keeping `validate_library.py` at 0 errors. Run them at
   every phase boundary.
 - The search bar and wings both depend on cquarry's engine, so consumption is
-  genuinely deep now. The library-graduation question is recorded as triggered
-  in `roadmap.md`; revisit if a fourth consumer of library metrics appears.
+  genuinely deep now. The library-graduation check-in is boxed in
+  `roadmap.md`; revisit if a fourth consumer of library metrics appears.
 - The library is in maintenance mode. This project must never create pressure
   to restructure library metadata for the web app's convenience. The web app
   adapts to the library, not the reverse.
@@ -118,5 +120,5 @@ annotated `vX.Y.Z` at the release commit, message = that release's
 patchnotes entry verbatim (`--cleanup=verbatim`; the full tag procedure
 lives in `~/.zcode/AGENTS.md`). This repo's patchnotes headings are
 `## N.N.N` without the `v`; the tag carries the `v`, the message stays
-verbatim. Version carriers: `VERSION` and the theme guard's expectations in
-`scripts/check-theme.py`.
+verbatim. Version carriers, moved together: `VERSION`, the README's Status
+line, the spec's "Last revised" line, and the new `patchnotes.md` heading.

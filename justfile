@@ -13,7 +13,7 @@ default:
 # Vendor the canonical theme into the fork's static css. ONE-WAY, at the
 # write path: theme/kanagawa-dragon.css in THIS repo is the only copy that
 # is ever edited; the fork's copy is a build artifact and a hand-edit there
-# is drift that `just check-theme` catches (CLAUDE.md rule 3).
+# is drift that `just check-theme` catches (AGENTS.md rule 3).
 sync-theme:
     cp theme/kanagawa-dragon.css {{fork}}/cps/static/css/kanagawa-dragon.css
     @echo "vendored theme/kanagawa-dragon.css -> fork"
@@ -46,7 +46,7 @@ check:
     python3 scripts/check-theme.py
 
 # sync-theme is a one-way copy with no verify, so a hand-edit over there
-# (CLAUDE.md rule 3) is otherwise undetectable. CI cannot run this: the fork
+# (AGENTS.md rule 3) is otherwise undetectable. CI cannot run this: the fork
 # is a separate repo.
 # Check the fork's vendored copy still matches the canonical sheet
 check-theme:

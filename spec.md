@@ -3,7 +3,7 @@
 The contract for the Kanagawa Dragon calibre-web theme and its companion fork.
 Read this before changing semantics in either repo.
 
-Last revised: 2026-09-15 (v0.9.10). Companion repo: `Carrel-calibre-web`
+Last revised: 2027-01-01 (v0.9.11). Companion repo: `Carrel-calibre-web`
 (fork of `janeczku/calibre-web`; all code changes live there on the
 `smallscope` branch). This repo holds the theme source, the documentation
 contract, and glue tooling.
@@ -37,7 +37,7 @@ that:
 | `Carrel` (this repo) | Theme source (`theme/`), spec, roadmap, patchnotes, glue (`justfile`). The documentation here is the contract for both repos. |
 | `Carrel-calibre-web` | Fork of calibre-web. Branch `smallscope`, cut from tag `0.6.26`. All Python/template/CSS changes are commits on this branch. |
 
-Division of labor: the theme is developed here in `theme/kanagawa-dragon.css`
+Division of labour: the theme is developed here in `theme/kanagawa-dragon.css`
 and vendored into the fork at `cps/static/css/kanagawa-dragon.css` via
 `just sync-theme`, so the fork remains self-contained and runnable on its own.
 The canonical copy is always this repo; never hand-edit the vendored copy.
@@ -164,7 +164,7 @@ only ones permitted to carry a label directly on the fill; gold 3 measures
 
 **Rule: no categorical colour anywhere.** Where a chart shows more than one
 category, identity comes from position, a direct text label, and a hairline
-gap. Color may reinforce; it may never be the sole encoding.
+gap. Colour may reinforce; it may never be the sole encoding.
 
 ### 4.4 Design principles
 
@@ -357,11 +357,15 @@ spec carries the contract for both repos and this swap had none of it: since
   value passes ~120s of age; staleness stays bounded during endless
   churn). A vanished library still raises: the 503 convention never
   serves stale over an unreadable library.
-- Still on the ORM or the app DB by design: `/basic_book`'s detail read
-  (boxed, low priority), the audio branch of `read_book` (boxed, work
-  shape in the roadmap), the app-DB side of the hot/downloaded/archived
-  grids (download counts, user downloads, archived state), kobo (off),
-  and everything touching calibre-web's own `app.db`.
+- Library data still read through the ORM, read-only and low priority
+  (boxed in the roadmap): `/basic_book`'s detail read, the entity overview
+  pages (`/author`, `/series` and their siblings), the typeahead
+  endpoints, the custom-column lookup on the detail page, and in OPDS the
+  read, unread and shelf feeds and the Calibre-Companion JSON. The audio
+  branch of `read_book` left this list in fork 0.6.42.
+- In the app DB by design: the state behind the hot/downloaded/archived
+  grids (download counts, user downloads, archived state), kobo (off), and
+  everything else in calibre-web's own `app.db`.
 - Known deviation, accepted (2026-09-12): the cquarry grids skip
   upstream's `common_filters` (archived, language, denied tags), so under
   this instance's single-user config archiving a book hides it from
@@ -396,12 +400,14 @@ only its own shelf system, which duplicates curation state.
 
 - New module `cps/wings.py` in the fork reads the `virtual_libraries` JSON
   and evaluates each wing's expression to a set of book ids using
-  **cquarry's search engine** (`cquarry`, 2.19.2+ at the fork's floor — 2.19.2 screens safe_regex inside expanded `search:`/`vl:` reference bodies (13.2), not only the typed expression),
-  installed into the deployment venv from PyPI with the fork CI pinning
-  the matching git tag:
-  `search(expr) -> set[int]`, a stdlib-faithful port of Calibre's expression
-  grammar including `vl:` references, so the self-referential Unsorted wing
-  parses correctly).
+  **cquarry's search engine** (`search(expr) -> set[int]`, a
+  stdlib-faithful port of Calibre's expression grammar including `vl:`
+  references, so the self-referential Unsorted wing parses correctly).
+  The fork's floor is cquarry 2.19.2, the first release whose `safe_regex`
+  screen also covers `search:`/`vl:` bodies the search bar expands; the
+  sidebar's own evaluation is unscreened (§13.2). It installs
+  into the deployment venv from PyPI, with the fork CI pinning the
+  matching git tag.
 - cquarry opens the DB strictly read-only by its own contract, consistent
   with section 7.
 - Caching: wing name -> id set, keyed on `metadata.db` mtime; a library
@@ -646,11 +652,13 @@ on every route that resolves through the bar (`/search`, `/basic`,
 `/opds/search`). The engine's regex match holds the GIL, so such a
 pattern could stall every request thread for the length of the match,
 and no in-process timeout can cut it short; the bar's terms are
-untrusted request input, so the bar opts into the screen. The screen
-covers the bar's own input: a stored saved-search or wing body reached
-through `search:"Name"` / `vl:"Name"` still evaluates unscreened,
-deliberately, because those expressions are owner-authored in Calibre
-desktop and nothing over HTTP can write one. Ordinary
+untrusted request input, so the bar opts into the screen. Since cquarry
+2.19.2 (fork 0.6.54) the screen also covers what the bar reaches by
+reference: a saved-search or wing body named through `search:"Name"` /
+`vl:"Name"` is screened as it is expanded. The sidebar's own evaluation of
+those bodies (`cps/wings.py`, `cps/saved_searches.py`; §8) stays unscreened,
+deliberately, because they are owner-authored in Calibre desktop and
+nothing over HTTP can write one. Ordinary
 regex searches, including grouped alternations such as
 `tags:"~(Fantasy|SciFi)"`, resolve untouched.
 
