@@ -4,9 +4,11 @@ r"""Guard the theme's contract (Carrel spec 4).
 This repo holds no application code, so there is nothing to unit-test in the
 classic sense. What is worth guarding is that the stylesheet and the logo
 keep the promises spec 4 makes about them -- and that this guard itself
-cannot be silently bypassed. `--selftest` reintroduces every bypass class
-against synthetic snippets and asserts refusal; `just check` and CI run it
-before the real check, so the guard verifies itself on every push.
+cannot be silently bypassed. `--selftest` feeds synthetic sheets, logos and
+fork trees through the same check_sheet(), check_logo() and check_fork()
+that the real run uses, reintroducing every bypass class and asserting
+refusal; `just check` and CI run it before the real check, so the guard
+verifies itself on every push.
 
   1. Every colour anywhere is one of the pinned Dragon palette hexes from
      spec 4.2 plus spec 4.3's gold ramp. The allowlist is pinned HERE, not
@@ -17,13 +19,16 @@ before the real check, so the guard verifies itself on every push.
      outside `:root` fails outright. The earlier version only failed hexes
      NOT declared in `:root`, so a hand-picked hex already sitting in the
      palette could be hardcoded mid-file and pass (docstring said
-     "nobody hand-picks a hex mid-file"; the code did not enforce it).
+     "nobody hand-picks a hex mid-file"; the code did not enforce it). A
+     rule nested inside `:root` counts as outside it.
   3. `--serif` leads with "EB Garamond Absinthe" and, symmetrically,
      `--mono` leads with "JetBrains Mono". Plain "EB Garamond" resolves to
      Söhne on Brandon's machine, a sans, which quietly turns the reading
      room into a sans-serif one (spec 4.4). The same wrong-lead failure
      shape is one paste-away on the mono stack, so both stacks are pinned.
-  4. No rule targets caliBlur. Phase 8 made the sheet standalone over stock
+     EVERY declaration of either token is checked: only the first used to
+     be, so a later override passed.
+  4. No rule targets caliBlur, in any letter case. Phase 8 made the sheet standalone over stock
      templates and `config_theme` is 0; a caliBlur selector means someone is
      writing against a stylesheet that is not loaded (spec 4.1, 4.7).
   5. `logo.svg` is palette-closed. This one was added on 2026-08-09, after
@@ -38,14 +43,17 @@ before the real check, so the guard verifies itself on every push.
      colours pass a narrow regex untouched; the generator era already fell
      into this trap once (spec 4.7), and Phase 13 proved it again against
      this script.
-  7. When the sibling fork checkout exists, its `cps/static/icon.svg` is
-     byte-identical to `logo.svg` (Phase 13: the derivatives kept rendering
+  7. When the sibling fork checkout exists, its vendored
+     `cps/static/css/kanagawa-dragon.css` is byte-identical to the canonical
+     sheet, and its `cps/static/icon.svg` to `logo.svg` (Phase 13: the derivatives kept rendering
      the pre-fix Wave artwork because nothing regenerated them; `just
      sync-logo` is the recipe). When the render tools exist too, the other
      two derivatives -- icon.png and favicon.ico, the exact files the
      incident lived in -- are re-rendered from logo.svg and byte-compared.
      The render check skips with a printed note when rsvg-convert/magick
-     are absent (as on CI); the SVG byte-diff always runs.
+     are absent (as on CI); the two byte-diffs always run. CI enforces them
+     on pushes and pull requests alike, so a theme or logo change is pushed
+     to the fork first.
   8. Structural sanity: braces balance; the `:root` block is extracted by
      brace-matching, not by stopping at the first `}` (a nested brace used
      to silently truncate the block); and every `var(--token)` the sheet
@@ -53,10 +61,10 @@ before the real check, so the guard verifies itself on every push.
      "guard green, page unstyled" class of failure.
 
 Boundary notes, so the next hardening does not re-derive them:
-  - The hex regex requires 3+ hex digits and NO trailing identifier letter.
-    That letter guard is why the id selector `#decription` (upstream's
-    misspelling, live in three templates) is not read as the colour `#dec`,
-    while over-long tokens like `#1816161816` still match whole and fail
+  - The hex regex requires 3+ hex digits and NO trailing identifier
+    character. That guard is why the id selectors `#decription` (upstream's
+    misspelling, live in three templates) and `#dec-row` are not read as the
+    colour `#dec`, while over-long tokens like `#1816161816` still match whole and fail
     the palette closure. A `{3,8}\b` pattern refused to match a 9+-digit
     token at all, which is the escape this replaced.
   - The named-colour pattern is whole-token with `(?<![\w-])` / `(?![\w-])`,
@@ -66,11 +74,16 @@ Boundary notes, so the next hardening does not re-derive them:
     dragonGreen2, dragonAqua, dragonTeal, dragonPink, dragonViolet) have
     no use in the sheet yet. The pin does not follow the sheet; the sheet
     follows the pin.
-  - The fork checkout for the derivative checks can be pointed anywhere
-    with CARREL_FORK (CI uses this to check the fork out beside this repo).
+  - The fork checkout can be pointed anywhere with CARREL_FORK (CI uses this
+    to check the fork out beside this repo). A CARREL_FORK that does not
+    exist is a failure, because someone asked for the check; a missing
+    default sibling is only a note.
+  - Comments are blanked, not deleted, so every offset in the stripped text
+    still maps to its line in the original file.
 
 Run it with `just check`; CI runs this same file (selftest first), so the
-two cannot drift. Exits non-zero and prints one FAIL line per problem.
+two cannot drift. Exits non-zero and prints one FAIL line per problem, with
+line numbers wherever a problem has a place in the file.
 """
 
 import os
@@ -84,10 +97,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHEET = ROOT / "theme" / "kanagawa-dragon.css"
 LOGO = ROOT / "logo.svg"
-FORK = pathlib.Path(os.environ.get("CARREL_FORK") or ROOT.parent / "Carrel-calibre-web")
-FORK_ICON = FORK / "cps" / "static" / "icon.svg"
-FORK_PNG = FORK / "cps" / "static" / "icon.png"
-FORK_ICO = FORK / "cps" / "static" / "favicon.ico"
+DEFAULT_FORK = ROOT.parent / "Carrel-calibre-web"
 
 SERIF_LEAD = '"EB Garamond Absinthe"'
 MONO_LEAD = '"JetBrains Mono"'
@@ -142,9 +152,9 @@ CSS_NAMED_COLORS = (
     "yellowgreen",
 )
 
-# A colour token: '#' + 3 or more hex digits, and no identifier letter
+# A colour token: '#' + 3 or more hex digits, and no identifier character
 # after the hex run ends. See the boundary notes in the docstring.
-HEX = re.compile(r"#[0-9a-fA-F]{3,}(?![0-9a-fA-Za-z])")
+HEX = re.compile(r"#[0-9a-fA-F]{3,}(?![\w-])")
 
 # Functional notations. hwb()/lab()/lch()/oklab()/oklch()/color()/
 # color-mix()/light-dark() paint in every current browser and all passed a
@@ -162,51 +172,98 @@ NAMED_COLOR = re.compile(
     re.IGNORECASE,
 )
 
+# Function names are case-insensitive in CSS and may be padded inside the
+# parenthesis; the token name itself is case-sensitive.
+VAR_REF = re.compile(r"\bvar\(\s*(--[\w-]+)", re.IGNORECASE)
+
+CALIBLUR = re.compile(r"caliblur", re.IGNORECASE)
+
+
+def _blank(text):
+    """Spaces for everything but newlines, so offsets and lines survive."""
+    return re.sub(r"[^\n]", " ", text)
+
 
 def strip_css_comments(text):
-    return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"/\*.*?\*/", lambda m: _blank(m.group(0)), text, flags=re.S)
 
 
 def strip_xml_comments(text):
-    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    return re.sub(r"<!--.*?-->", lambda m: _blank(m.group(0)), text, flags=re.S)
+
+
+def find_tokens(pattern, text, group=0):
+    """{token: [1-based lines]} for every match, tokens lower-cased."""
+    found = {}
+    for m in pattern.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        lines = found.setdefault(m.group(group).strip().lower(), [])
+        if line not in lines:
+            lines.append(line)
+    return found
+
+
+def located(found):
+    """'#ff0000 (line 3), #fff (lines 4, 9)' from a find_tokens() dict."""
+    return ", ".join(
+        "%s (line%s %s)"
+        % (token, "s" if len(lines) > 1 else "", ", ".join(map(str, lines)))
+        for token, lines in sorted(found.items())
+    )
+
+
+def off_palette(text):
+    return {h: at for h, at in find_tokens(HEX, text).items() if h not in PALETTE}
 
 
 def color_problems(label, text_without_comments):
     """Off-palette or non-hex notation in one asset's comment-free text."""
     problems = []
-    stray = sorted({h.lower() for h in HEX.findall(text_without_comments)} - PALETTE)
+    stray = off_palette(text_without_comments)
     if stray:
-        problems.append("%s uses off-palette colours: %s" % (label, ", ".join(stray)))
-    funcs = sorted({m.group(0).strip() for m in FUNC_COLOR.finditer(text_without_comments)})
+        problems.append("%s uses off-palette colours: %s" % (label, located(stray)))
+    funcs = find_tokens(FUNC_COLOR, text_without_comments)
     if funcs:
-        problems.append("%s uses non-hex functional colour: %s" % (label, ", ".join(funcs)))
-    named = sorted({m.group(0) for m in NAMED_COLOR.finditer(text_without_comments)})
+        problems.append(
+            "%s uses non-hex functional colour: %s" % (label, located(funcs))
+        )
+    named = find_tokens(NAMED_COLOR, text_without_comments)
     if named:
         problems.append(
-            "%s uses CSS named colours (hex only): %s" % (label, ", ".join(named))
+            "%s uses CSS named colours (hex only): %s" % (label, located(named))
         )
     return problems
 
 
 def split_root(css):
-    """Split the sheet into (:root body, everything else).
+    """(status, :root's own declarations, everything else).
 
-    The old `:root\\s*\\{(.*?)\\}` stopped at the first `}` and never
-    noticed a truncated block; this walks to the matching brace. The third
-    value says whether the block closed at all.
+    Status is "ok", "missing" or "unclosed". Both texts are the full length
+    of `css` with the other half blanked, so line numbers stay true in each.
+    The walk matches braces: stopping at the first `}` used to truncate the
+    block silently. A rule nested inside :root belongs to "everything else".
     """
     m = re.search(r":root\s*\{", css)
     if not m:
-        return None, css, False
+        return "missing", _blank(css), css
     depth = 0
+    own = []
     for i in range(m.end() - 1, len(css)):
         if css[i] == "{":
             depth += 1
         elif css[i] == "}":
             depth -= 1
             if depth == 0:
-                return css[m.end() : i], css[: m.start()] + css[i + 1 :], True
-    return None, css, False
+                break
+        elif depth == 1:
+            own.append(i)
+    else:
+        return "unclosed", _blank(css), css
+    body, rest = list(_blank(css)), list(css)
+    for i in own:
+        if css[i] != "\n":
+            body[i], rest[i] = css[i], " "
+    return "ok", "".join(body), "".join(rest)
 
 
 def brace_problems(css):
@@ -219,53 +276,119 @@ def brace_problems(css):
 
 
 def stack_problems(css):
-    """Both font stacks must lead with the exact installed family."""
+    """Every declaration of both font stacks leads with the exact family."""
     problems = []
     for token, lead in (("--serif", SERIF_LEAD), ("--mono", MONO_LEAD)):
-        m = re.search(re.escape(token) + r":\s*([^;]+);", css)
-        if not m:
+        declared = list(
+            re.finditer(r"(?<![\w-])" + re.escape(token) + r"\s*:([^;}]*)", css)
+        )
+        if not declared:
             problems.append("no %s stack declared" % token)
-        elif not m.group(1).strip().startswith(lead):
-            problems.append("%s must lead with %s" % (token, lead))
+        for m in declared:
+            if not m.group(1).strip().startswith(lead):
+                problems.append(
+                    "%s must lead with %s (line %d)"
+                    % (token, lead, css.count("\n", 0, m.start()) + 1)
+                )
     return problems
 
 
 def var_problems(root_body, whole_css):
     """Every var(--token) referenced must be declared in :root."""
-    declared = set(re.findall(r"(--[\w-]+)\s*:", root_body or ""))
-    used = set(re.findall(r"var\((--[\w-]+)", whole_css))
-    undefined = sorted(used - declared)
+    declared = set(re.findall(r"(--[\w-]+)\s*:", root_body))
+    undefined = {}
+    for m in VAR_REF.finditer(whole_css):
+        if m.group(1) not in declared:
+            line = whole_css.count("\n", 0, m.start()) + 1
+            lines = undefined.setdefault(m.group(1), [])
+            if line not in lines:
+                lines.append(line)
     if undefined:
-        return ["var() references undeclared tokens: %s" % ", ".join(undefined)]
+        return ["var() references undeclared tokens: %s" % located(undefined)]
     return []
 
 
 def raw_hex_problems(rules):
     """Guarantee 2: no raw hex anywhere outside :root, declared or not."""
-    found = sorted({h.lower() for h in HEX.findall(rules)})
+    found = find_tokens(HEX, rules)
     if found:
-        return ["raw hex outside :root (use a var() token): %s" % ", ".join(found)]
+        return ["raw hex outside :root (use a var() token): %s" % located(found)]
     return []
 
 
-def derivative_problems():
-    """Fork-side logo derivatives vs logo.svg (guarantee 7).
+def check_sheet(raw_css):
+    """Every stylesheet guarantee, over the raw text of one sheet."""
+    # Strip comments first: the header and several notes legitimately discuss
+    # caliBlur, rgb(), and retired hexes in prose; only real rules are checked.
+    css = strip_css_comments(raw_css)
+    problems = brace_problems(css)
 
-    Returns (problems, notes, rendered_checked): rendered_checked is True
-    only when the re-render actually ran and the files matched.
-    """
-    problems, notes = [], []
-    if not FORK.exists():
-        notes.append("no sibling fork checkout; the icon checks did not run")
-        return problems, notes, False
-
-    if FORK_ICON.exists():
-        if FORK_ICON.read_bytes() != LOGO.read_bytes():
-            problems.append(
-                "the fork's icon.svg differs from logo.svg; run just sync-logo"
-            )
+    status, root_body, rules = split_root(css)
+    if status == "missing":
+        problems.append("no :root block found")
+    elif status == "unclosed":
+        problems.append("the :root block does not close; extraction refused to guess")
     else:
-        problems.append("the fork checkout exists but cps/static/icon.svg is missing")
+        unknown = off_palette(root_body)
+        if unknown:
+            problems.append(
+                ":root declares colours outside the spec palette: %s" % located(unknown)
+            )
+        problems.extend(raw_hex_problems(rules))
+        problems.extend(var_problems(root_body, css))
+
+    # The sheet as a whole (rules and :root together) stays inside the
+    # pinned spec palette, in hex notation only.
+    problems.extend(color_problems("the sheet", css))
+    problems.extend(stack_problems(css))
+
+    blur = find_tokens(CALIBLUR, css)
+    if blur:
+        problems.append(
+            "a rule still targets caliBlur; the sheet is meant to be standalone: %s"
+            % located(blur)
+        )
+    return problems
+
+
+def check_logo(raw_svg):
+    return color_problems("logo.svg", strip_xml_comments(raw_svg))
+
+
+def resolve_fork(environ):
+    """(fork path, whether the caller named it with CARREL_FORK)."""
+    named = environ.get("CARREL_FORK")
+    return (pathlib.Path(named), True) if named else (DEFAULT_FORK, False)
+
+
+def check_fork(sheet, logo, fork, fork_explicit=False):
+    """The fork's copies against their canonical files (guarantee 7).
+
+    Returns (problems, notes, verified), where verified names what was
+    actually compared and matched.
+    """
+    problems, notes, verified = [], [], []
+    if not fork.exists():
+        if fork_explicit:
+            problems.append("CARREL_FORK points at %s, which does not exist" % fork)
+        else:
+            notes.append("no sibling fork checkout; the fork checks did not run")
+        return problems, notes, verified
+
+    static = fork / "cps" / "static"
+    for canonical, rel, recipe in (
+        (sheet, "css/kanagawa-dragon.css", "just sync-theme"),
+        (logo, "icon.svg", "just sync-logo"),
+    ):
+        live = static / rel
+        if not live.exists():
+            problems.append("the fork checkout exists but cps/static/%s is missing" % rel)
+        elif live.read_bytes() != canonical.read_bytes():
+            problems.append(
+                "the fork's %s differs from %s; run %s" % (rel, canonical.name, recipe)
+            )
+        else:
+            verified.append("fork %s identical" % rel)
 
     rsvg = shutil.which("rsvg-convert")
     magick = shutil.which("magick")
@@ -273,177 +396,238 @@ def derivative_problems():
         notes.append(
             "rsvg-convert/magick not found; icon.png/favicon.ico renders not verified"
         )
-        return problems, notes, False
+        return problems, notes, verified
 
-    rendered_checked = True
     with tempfile.TemporaryDirectory() as td:
         td = pathlib.Path(td)
         png, ico = td / "icon.png", td / "favicon.ico"
         try:
             subprocess.run(
-                [rsvg, "-w", "256", "-h", "256", str(LOGO), "-o", str(png)],
+                [rsvg, "-w", "256", "-h", "256", str(logo), "-o", str(png)],
                 check=True, capture_output=True,
             )
             subprocess.run(
                 [magick, "-background", "none", "-define",
-                 "icon:auto-resize=16,32,48", str(LOGO), str(ico)],
+                 "icon:auto-resize=16,32,48", str(logo), str(ico)],
                 check=True, capture_output=True,
             )
         except subprocess.CalledProcessError as exc:
             problems.append(
-                "re-rendering the logo derivatives failed: %s" % exc.stderr.decode(errors="replace").strip()
+                "re-rendering the logo derivatives failed: %s"
+                % exc.stderr.decode(errors="replace").strip()
             )
-            return problems, notes, False
-        for rendered, live, name in ((png, FORK_PNG, "icon.png"), (ico, FORK_ICO, "favicon.ico")):
+            return problems, notes, verified
+        for rendered in (png, ico):
+            live = static / rendered.name
             if not live.exists():
-                problems.append("the fork checkout exists but %s is missing; run just sync-logo" % name)
-                rendered_checked = False
+                problems.append(
+                    "the fork checkout exists but %s is missing; run just sync-logo"
+                    % rendered.name
+                )
             elif live.read_bytes() != rendered.read_bytes():
                 problems.append(
-                    "the fork's %s differs from a fresh render of logo.svg; run just sync-logo" % name
+                    "the fork's %s differs from a fresh render of logo.svg; run just sync-logo"
+                    % rendered.name
                 )
-                rendered_checked = False
-    return problems, notes, rendered_checked
+            else:
+                verified.append("fork %s matches a fresh render" % rendered.name)
+    return problems, notes, verified
+
+
+# A minimal sheet that satisfies every guarantee. The selftest breaks it one
+# way at a time and runs the result through the real check_sheet().
+GOOD_SHEET = """/* caliBlur, rgb() and #658594 are fine
+   in a comment */
+:root {
+    --ink: #c5c9c5;
+    --serif: "EB Garamond Absinthe", serif;
+    --mono: "JetBrains Mono", monospace;
+}
+p { color: var(--ink); }
+"""
+GOOD_LOGO = '<svg><!-- was #658594,\nonce --><path fill="#8ba4b0"/></svg>\n'
 
 
 def selftest():
     """Reintroduce every bypass class; assert the guard refuses each."""
     checks = []
 
-    def expect(name, got, want_substr):
-        checks.append(
-            (name, any(want_substr in line for line in got), "; ".join(got))
-        )
+    def expect(name, got, *wanted):
+        """Some single problem line carries every wanted substring."""
+        ok = any(all(w in line for w in wanted) for line in got)
+        checks.append((name, ok, "; ".join(got)))
 
     def expect_clean(name, got):
         checks.append((name, got == [], "; ".join(got)))
 
-    # Named colours: the old wordlist let these through.
-    expect("whitesmoke refused", color_problems("x", "a { color: whitesmoke; }"), "named")
-    expect("fuchsia refused", color_problems("x", "a { color: fuchsia; }"), "named")
-    expect("gainsboro refused", color_problems("x", "a { color: gainsboro; }"), "named")
-    expect("rebeccapurple refused", color_problems("x", "a { color: rebeccapurple; }"), "named")
-    # Functional notations: the old regex matched rgb/hsl only.
-    expect("oklch refused", color_problems("x", "a { background: oklch(55% 0.1 30); }"), "functional")
-    expect("lab refused", color_problems("x", "a { background: lab(50% 20 30); }"), "functional")
-    expect("hwb refused", color_problems("x", "a { background: hwb(30 50% 50%); }"), "functional")
-    expect("color-mix refused", color_problems("x", "a { color: color-mix(in srgb, red, blue); }"), "functional")
-    expect("rgba still refused", color_problems("x", "a { color: rgba(1,2,3,0.5); }"), "functional")
-    # Long hex tokens: a {3,8}\\b pattern refused to match these at all.
-    expect(
-        "over-long hex refused",
-        color_problems("x", "a { color: #1816161816; }"),
-        "off-palette",
-    )
-    # The id selector must NOT read as the colour #dec.
-    got = color_problems("x", "#decription { color: whitesmoke; }")
-    checks.append(
-        ("#decription not read as hex", not any("#dec" in line for line in got), "; ".join(got))
-    )
-    expect("#decription's whitesmoke still caught", got, "named")
-    # Legal notations stay legal.
+    def with_rule(rule):
+        return check_sheet(GOOD_SHEET + rule + "\n")
+
+    def with_root(extra):
+        return check_sheet(GOOD_SHEET.replace("--ink:", extra + " --ink:", 1))
+
+    expect_clean("the good sheet is clean", check_sheet(GOOD_SHEET))
+
+    # Notations: the old wordlist and the rgb/hsl-only regex let these through.
+    for name in ("whitesmoke", "fuchsia", "gainsboro", "rebeccapurple"):
+        expect(name + " refused", with_rule("a { color: %s; }" % name), "named", name)
+    for func in (
+        "oklch(55% 0.1 30)", "lab(50% 20 30)", "hwb(30 50% 50%)",
+        "color-mix(in srgb, var(--ink), transparent)", "rgba(1,2,3,0.5)",
+    ):
+        expect(func + " refused", with_rule("a { color: %s; }" % func), "functional")
     expect_clean(
         "transparent/currentColor legal",
-        color_problems("x", "a { color: transparent; border-color: currentColor; }"),
-    )
-    expect_clean(
-        "pinned palette hex legal",
-        color_problems("x", "a { color: #c5c9c5; background: #12120F; }"),
+        with_rule("a { color: transparent; border-color: currentColor; }"),
     )
     expect_clean(
         "identifier lookalikes legal",
-        color_problems("x", "a { white-space: nowrap; font: grayscale; }"),
+        with_rule("a { white-space: nowrap; font: grayscale; }"),
     )
+
+    # Hexes: off-palette, over-long, and the id selectors that look like one.
+    expect("off-palette hex refused", with_rule("a { color: #658594; }"), "off-palette", "#658594")
+    expect("over-long hex refused", with_rule("a { color: #1816161816; }"), "off-palette")
+    expect_clean("#decription is an id", with_rule("#decription { margin: 0; }"))
+    expect_clean("#dec-row is an id", with_rule("#dec-row { margin: 0; }"))
+    expect("off-palette token refused", with_root("--evil: #ff0000;"), ":root declares", "#ff0000")
+    expect_clean("upper-case palette token legal", with_root("--b: #12120F;"))
 
     # Raw hex outside :root, even a palette hex, even one :root declares.
-    root, rules, closed = split_root(":root { --a: #12120f; } p { color: #181616; }")
-    checks.append(("simple :root closes", closed and root is not None, ""))
-    got = raw_hex_problems(rules)
-    checks.append(
-        (
-            "raw hex outside :root caught, :root's own hex excluded",
-            got == ["raw hex outside :root (use a var() token): #181616"],
-            "; ".join(got),
+    expect("raw palette hex refused", with_rule("a { color: #c5c9c5; }"), "raw hex", "#c5c9c5")
+    expect(
+        "raw hex in a rule nested in :root refused",
+        with_root("& .x { color: #181616; }"), "raw hex", "#181616",
+    )
+    expect(
+        "raw hex in a second :root refused",
+        with_rule(":root { --b: #181616; }"), "raw hex", "#181616",
+    )
+
+    # :root extraction. The nested block puts a `}` before --ink, so an
+    # extractor that stops at the first one loses the rest of the tokens.
+    expect_clean(":root survives a nested block", with_root("& .x { margin: 0; }"))
+    missing = check_sheet("p { margin: 0; }")
+    expect("missing :root named", missing, "no :root block found")
+    unclosed = check_sheet(":root { --ink: #c5c9c5; p { margin: 0; }")
+    expect("unclosed :root named", unclosed, "does not close")
+    checks.append((
+        "missing and unclosed :root are told apart",
+        not any("does not close" in p for p in missing)
+        and not any("no :root" in p for p in unclosed),
+        "; ".join(missing + unclosed),
+    ))
+    expect("unbalanced braces refused", with_rule("p { margin: 0;"), "unbalanced")
+
+    # var() resolution, in every spelling CSS accepts.
+    for ref in ("var(--gone)", "var( --gone )", "VAR(--gone)", "var(\n--gone)"):
+        expect(
+            "%r refused" % ref,
+            with_rule("a { color: %s; }" % ref), "undeclared", "--gone",
         )
+
+    # Stack leads: wrong, missing, and overridden later.
+    for token, bad in (("--serif", '"EB Garamond", serif'), ("--mono", '"Courier New", monospace')):
+        good = re.search(re.escape(token) + r":[^;]*;", GOOD_SHEET).group(0)
+        expect(
+            token + " wrong lead refused",
+            check_sheet(GOOD_SHEET.replace(good, "%s: %s;" % (token, bad))),
+            token + " must lead",
+        )
+        expect(
+            token + " missing refused",
+            check_sheet(GOOD_SHEET.replace(good, "")), "no %s stack" % token,
+        )
+        expect(
+            token + " later override refused",
+            with_rule("body { %s: %s }" % (token, bad)), token + " must lead",
+        )
+
+    for spelling in ("caliBlur", "caliblur", "CALIBLUR"):
+        expect(spelling + " refused", with_rule(".%s { margin: 0; }" % spelling), "caliBlur;")
+
+    # Line numbers survive the multi-line comment at the top of GOOD_SHEET.
+    at = "line %d)" % (GOOD_SHEET.count("\n") + 2)
+    for name, rule in (
+        ("off-palette", "\na { color: #658594; }"),
+        ("raw hex", "\na { color: #181616; }"),
+        ("named", "\na { color: tomato; }"),
+        ("functional", "\na { color: rgb(1,2,3); }"),
+        ("undeclared", "\na { color: var(--gone); }"),
+        ("caliBlur;", "\n.caliBlur { margin: 0; }"),
+        ("--mono must lead", "\na { --mono: monospace; }"),
+    ):
+        expect("line number: " + name, with_rule(rule), name, at)
+    expect("line number inside :root", with_root("--evil: #ff0000;"), ":root declares", "line 4)")
+    expect(
+        "repeats share one entry",
+        with_rule("a { color: #658594; }\nb { color: #658594; }"), "#658594 (lines 9, 10)",
     )
 
-    # Nested-brace :root extraction: the old regex truncated at the first }.
-    root, _, closed = split_root(":root { --a: #181616; } /* } */")
-    checks.append(("root split survives trailing brace text", closed and "#181616" in root, root or ""))
-
-    # var() resolution.
-    got = var_problems(" --kngw-white: #c5c9c5;", "p { color: var(--kngw-nonexistent); }")
-    checks.append(("undeclared var caught", got != [], "; ".join(got)))
-    got = var_problems(" --kngw-white: #c5c9c5;", "p { color: var(--kngw-white); }")
-    checks.append(("declared var clean", got == [], "; ".join(got)))
-
-    # Stack leads, both of them.
-    got = stack_problems(':root { --serif: "EB Garamond", serif; --mono: "Courier New", monospace; }')
-    checks.append(("both wrong leads caught", len(got) == 2, "; ".join(got)))
-    got = stack_problems(
-        ':root { --serif: "EB Garamond Absinthe", serif; --mono: "JetBrains Mono", monospace; }'
+    # The logo.
+    expect_clean("the good logo is clean, comment and all", check_logo(GOOD_LOGO))
+    expect(
+        "off-palette logo refused, with its line",
+        check_logo(GOOD_LOGO.replace("#8ba4b0", "#658594")), "logo.svg", "#658594 (line 2)",
     )
-    checks.append(("right leads clean", got == [], "; ".join(got)))
 
-    # Braces.
-    checks.append(("unbalanced braces caught", brace_problems("p { color: red;") != [], ""))
-    checks.append(("balanced braces clean", brace_problems("p { color: red; }") == [], ""))
+    # The fork's copies, in a throwaway tree. Renders are not asserted: they
+    # depend on tools CI does not have.
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        sheet, logo, fork = td / "kanagawa-dragon.css", td / "logo.svg", td / "fork"
+        sheet.write_text(GOOD_SHEET, encoding="utf-8")
+        logo.write_text(GOOD_LOGO, encoding="utf-8")
 
-    failed = [name for name, ok, detail in checks if not ok]
-    for name, ok, detail in checks:
-        if not ok:
-            print("SELFTEST FAIL: %s%s" % (name, (" [" + detail + "]") if detail else ""))
+        problems, notes, _ = check_fork(sheet, logo, fork)
+        checks.append(("absent default fork is a note", not problems and len(notes) == 1, ""))
+        problems, _, _ = check_fork(sheet, logo, fork, fork_explicit=True)
+        expect("absent CARREL_FORK refused", problems, "CARREL_FORK", "does not exist")
+
+        static = fork / "cps" / "static"
+        (static / "css").mkdir(parents=True)
+        problems, _, _ = check_fork(sheet, logo, fork)
+        expect("missing vendored sheet refused", problems, "css/kanagawa-dragon.css is missing")
+        expect("missing icon.svg refused", problems, "icon.svg is missing")
+
+        vendored, icon = static / "css" / "kanagawa-dragon.css", static / "icon.svg"
+        vendored.write_bytes(sheet.read_bytes())
+        icon.write_bytes(logo.read_bytes())
+        _, _, verified = check_fork(sheet, logo, fork)
+        checks.append((
+            "identical copies pass",
+            verified[:2] == ["fork css/kanagawa-dragon.css identical", "fork icon.svg identical"],
+            "; ".join(verified),
+        ))
+        vendored.write_text(GOOD_SHEET + "/* hand edit */\n", encoding="utf-8")
+        icon.write_text(GOOD_LOGO + "\n", encoding="utf-8")
+        problems, _, _ = check_fork(sheet, logo, fork)
+        expect("drifted sheet refused", problems, "css/kanagawa-dragon.css differs", "just sync-theme")
+        expect("drifted icon.svg refused", problems, "icon.svg differs", "just sync-logo")
+
+    checks.append((
+        "CARREL_FORK is explicit, its absence is not",
+        resolve_fork({"CARREL_FORK": "/x"}) == (pathlib.Path("/x"), True)
+        and resolve_fork({}) == (DEFAULT_FORK, False),
+        "",
+    ))
+
+    failed = [(name, detail) for name, ok, detail in checks if not ok]
+    for name, detail in failed:
+        print("SELFTEST FAIL: %s%s" % (name, (" [" + detail + "]") if detail else ""))
     if failed:
-        print("selftest: %d of %d reintroductions NOT refused" % (len(failed), len(checks)))
+        print("selftest: %d of %d checks failed" % (len(failed), len(checks)))
         return 1
-    print("selftest: %d reintroductions refused, guards verified" % len(checks))
+    print("selftest: %d checks passed, guards verified" % len(checks))
     return 0
 
 
 def main() -> int:
-    raw = SHEET.read_text(encoding="utf-8")
-    # Strip comments first: the header and several notes legitimately discuss
-    # caliBlur, rgb(), and retired hexes in prose; only real rules are checked.
-    css = strip_css_comments(raw)
-
-    fails = []
-
-    fails.extend(brace_problems(css))
-
-    root_body, rules, closed = split_root(css)
-    if root_body is None:
-        if closed:
-            fails.append("no :root block found")
-        else:
-            fails.append("the :root block does not close; extraction refused to guess")
-
-    if root_body is not None:
-        root_hexes = {h.lower() for h in HEX.findall(root_body)}
-        unknown_in_root = sorted(root_hexes - PALETTE)
-        if unknown_in_root:
-            fails.append(
-                ":root declares colours outside the spec palette: %s"
-                % ", ".join(unknown_in_root)
-            )
-        fails.extend(raw_hex_problems(rules))
-        fails.extend(var_problems(root_body, css))
-
-    # The sheet as a whole (rules and :root together) stays inside the
-    # pinned spec palette, in hex notation only.
-    fails.extend(color_problems("the sheet", css))
-
-    fails.extend(stack_problems(css))
-
-    if "caliBlur" in css:
-        fails.append(
-            "a rule still targets caliBlur; the sheet is meant to be standalone"
-        )
-
-    logo = strip_xml_comments(LOGO.read_text(encoding="utf-8"))
-    fails.extend(color_problems("logo.svg", logo))
-
-    deriv_problems, notes, rendered_ok = derivative_problems()
-    fails.extend(deriv_problems)
+    fork, fork_explicit = resolve_fork(os.environ)
+    fails = check_sheet(SHEET.read_text(encoding="utf-8"))
+    fails += check_logo(LOGO.read_text(encoding="utf-8"))
+    fork_problems, notes, verified = check_fork(SHEET, LOGO, fork, fork_explicit)
+    fails += fork_problems
 
     for f in fails:
         print("FAIL:", f)
@@ -452,11 +636,7 @@ def main() -> int:
     if fails:
         return 1
     parts = ["%d palette hexes pinned" % len(PALETTE), "sheet and logo closed over them"]
-    if FORK_ICON.exists():
-        parts.append("fork icon.svg identical")
-    if rendered_ok:
-        parts.append("rendered derivatives identical")
-    print("OK: " + ", ".join(parts))
+    print("OK: " + ", ".join(parts + verified))
     return 0
 
 

@@ -3,7 +3,7 @@
 The contract for the Kanagawa Dragon calibre-web theme and its companion fork.
 Read this before changing semantics in either repo.
 
-Last revised: 2027-01-01 (v0.9.11). Companion repo: `Carrel-calibre-web`
+Last revised: 2027-01-01 (v0.9.12). Companion repo: `Carrel-calibre-web`
 (fork of `janeczku/calibre-web`; all code changes live there on the
 `smallscope` branch). This repo holds the theme source, the documentation
 contract, and glue tooling.
@@ -41,6 +41,8 @@ Division of labour: the theme is developed here in `theme/kanagawa-dragon.css`
 and vendored into the fork at `cps/static/css/kanagawa-dragon.css` via
 `just sync-theme`, so the fork remains self-contained and runnable on its own.
 The canonical copy is always this repo; never hand-edit the vendored copy.
+`check-theme.py` byte-compares the two whenever it can see the fork, in CI on
+pushes and pull requests alike, so a theme change is pushed to the fork first.
 
 Deployment: the calibreweb wheel is uninstalled from the venv and the fork
 runs from source (the git tree at tag 0.6.26 has no `src/` packaging layout,

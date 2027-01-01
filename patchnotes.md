@@ -1,4 +1,31 @@
 # Patchnotes
+## 0.9.12 (2027-01-01): Close the theme guard's bypasses and check vendored CSS in CI
+
+Guard and linter only. The stylesheet is unchanged.
+
+- **CI compares the fork's stylesheet with the canonical one (#25).** It already
+  checked out the fork to compare the icon, but never the CSS, so a forgotten
+  `just sync-theme` passed. Both comparisons fail on pushes and pull requests
+  alike. A theme change is pushed to the fork first.
+- **Bypasses closed (#22).** The guard now refuses `var( --missing )` and
+  `VAR(--missing)`, a later `--serif` or `--mono` override, a raw hex in a rule
+  nested inside `:root`, and caliBlur in any letter case. A `CARREL_FORK` that
+  does not exist fails instead of skipping the fork checks. A missing `:root` is
+  no longer reported as an unclosed one, and `#dec-row` is no longer read as the
+  colour `#dec`.
+- **Failures name their lines (#26).** Each problem that has a place in the file
+  reports it, counted in the original file with its comments.
+- **The selftest runs the real pipeline (#32).** The checks are now
+  `check_sheet()`, `check_logo()` and `check_fork()`, which take what they check
+  as arguments. The selftest breaks a good sheet one way at a time and runs it
+  through the same functions as a real run: 58 checks, where 24 used to call
+  isolated helpers. Undoing each fix in turn turns it red.
+- **The selector linter works in both directions (#21).** Its template-to-sheet
+  half could never report anything, because it looked each class up in a word
+  list built from the same templates. It also honours `CARREL_FORK`, prints one
+  note instead of 93 false reports when there is no fork, and tells ids from
+  classes. Its findings still never gate; its own selftest does.
+
 ## 0.9.11 (2027-01-01): Reconcile the contract docs and the release record
 
 Documentation only. The theme, the guard and the fork are unchanged.

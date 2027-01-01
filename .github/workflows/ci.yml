@@ -20,13 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The fork, beside this repo, so the logo-derivative byte-diffs run
-      # here too (2026-09-15 gate: Carrel CI reddening on fork icon drift is
-      # the designed signal, not a false alarm). The rendered
-      # icon.png/favicon.ico pair still needs rsvg-convert/magick; the
-      # script skips it with a note when the tools are absent, so CI
-      # verifies the SVG byte-diff and leaves the renders to local
-      # `just check`.
+      # The fork, beside this repo, so the byte-diffs of its vendored
+      # stylesheet and icon.svg run here too, on pushes and pull requests
+      # alike. Carrel CI reddening on fork drift is the designed signal, not
+      # a false alarm: push a theme or logo change to the fork first. The
+      # rendered icon.png/favicon.ico pair still needs rsvg-convert/magick;
+      # the script skips it with a note when the tools are absent and leaves
+      # the renders to local `just check`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: VirInvictus/Carrel-calibre-web
@@ -46,3 +46,4 @@ jobs:
         run: |
           python3 scripts/check-theme.py --selftest
           CARREL_FORK="$GITHUB_WORKSPACE/fork" python3 scripts/check-theme.py
+          python3 scripts/lint-selectors.py --selftest

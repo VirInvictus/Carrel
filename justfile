@@ -40,14 +40,16 @@ sync: sync-theme sync-logo check check-theme
 # modern notation + full named-colour refusal, raw-hex-outside-:root,
 # the --mono lead, var() resolution, brace balance, and the fork's rendered
 # logo derivatives when the tools exist. --selftest reintroduces every
-# bypass class and asserts refusal.
+# bypass class and asserts refusal. The linter's own selftest rides along;
+# its findings never gate.
 check:
     python3 scripts/check-theme.py --selftest
     python3 scripts/check-theme.py
+    python3 scripts/lint-selectors.py --selftest
 
 # sync-theme is a one-way copy with no verify, so a hand-edit over there
-# (AGENTS.md rule 3) is otherwise undetectable. CI cannot run this: the fork
-# is a separate repo.
+# (AGENTS.md rule 3) is otherwise undetectable. `just check` and CI make the
+# same comparison; this recipe is the one that prints the diff.
 # Check the fork's vendored copy still matches the canonical sheet
 check-theme:
     @diff -u theme/kanagawa-dragon.css {{fork}}/cps/static/css/kanagawa-dragon.css \

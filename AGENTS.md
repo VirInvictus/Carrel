@@ -78,24 +78,26 @@ All code lives in the fork.
 
 - `justfile`: bare `just` is inert (it lists recipes; the mutating syncs must
   never run by accident). The recipes: `check` (the theme guard, selftest
-  first), `check-theme` (is the fork's vendored copy still the canonical
+  first, then the linter's selftest), `check-theme` (is the fork's vendored copy still the canonical
   one?), `sync-theme` (vendor the CSS into the fork), `sync-logo` (cut the
   fork's icon.svg/icon.png/favicon.ico from logo.svg), `sync` (both syncs
   then both guards; the compound exists because the loose half-run is how
   the stale-artifact month happened), `lint-selectors` (report-only
-  selector-vs-DOM sweep; never gates), `serve` (run the fork), `test` (the
+  selector-vs-DOM sweep; its findings never gate), `serve` (run the fork), `test` (the
   fork's suite).
 - Deployment venv `~/.local/share/carrel/venv/` (Python 3.15) holds the dependencies;
   the calibreweb wheel is uninstalled and the fork runs from source, because
   the 0.6.26 tree has no `src/` layout. calibre-web's own `app.db` in
   `~/.calibre-web/` is separate from the library and safe to touch.
 - CI runs no application tests (there is no application code). It runs
-  `scripts/check-theme.py` (selftest first), the same file `just check`
-  runs; the script's docstring is the authoritative description of the
-  guard, so this file does not restate it. One boundary worth knowing: CI
-  checks the fork out beside this repo (CARREL_FORK), so the icon.svg
-  byte-diff runs there; the rendered icon.png/favicon.ico pair needs
-  rsvg-convert/magick and stays a local check (CI prints its skip).
+  `scripts/check-theme.py` (selftest first) and the linter's selftest, the
+  same commands as `just check`; the guard's docstring is its authoritative
+  description, so this file does not restate it. One boundary worth knowing:
+  CI checks the fork out beside this repo (CARREL_FORK) and byte-compares its
+  vendored stylesheet and icon.svg, on pull requests too. **Push a theme or
+  logo change to the fork first**, or Carrel CI goes red. The rendered
+  icon.png/favicon.ico pair needs rsvg-convert/magick and stays a local check
+  (CI prints its skip).
 
 ## Working notes
 
