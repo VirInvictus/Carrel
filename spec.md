@@ -3,7 +3,7 @@
 The contract for the Kanagawa Dragon calibre-web theme and its companion fork.
 Read this before changing semantics in either repo.
 
-Last revised: 2027-01-01 (v0.9.12). Companion repo: `Carrel-calibre-web`
+Last revised: 2027-01-01 (v0.9.13). Companion repo: `Carrel-calibre-web`
 (fork of `janeczku/calibre-web`; all code changes live there on the
 `smallscope` branch). This repo holds the theme source, the documentation
 contract, and glue tooling.
@@ -117,7 +117,7 @@ Source of truth: the Dragon palette as pinned in Brandon's
 | dragonBlack3 | `#181616` | Primary surface (cards, navbar) |
 | dragonBlack4 | `#282727` | Raised surface, hover background |
 | dragonBlack5 | `#393836` | Borders, dividers |
-| dragonBlack6 | `#625e5a` | Muted/disabled text |
+| dragonBlack6 | `#625e5a` | Decoration and placeholders, never information |
 | dragonWhite | `#c5c9c5` | Body text |
 | oldWhite | `#C8C093` | Headings, emphasized text (the "warm" anchor) |
 | fujiWhite | `#DCD7BA` | High-emphasis text on hover/focus |
@@ -163,6 +163,12 @@ with **one sequential ramp** and encodes identity with position and labels:
 Monotonic in lightness by construction. Steps 4 to 5 clear 4.5:1 and are the
 only ones permitted to carry a label directly on the fill; gold 3 measures
 4.37:1, so its values are stated outside the fill.
+
+**Text contrast is a checked property.** `check-theme.py` computes WCAG 2.1
+contrast from the `:root` hexes and refuses any pinned pair below 4.5:1: white,
+oldWhite and gray 3 on black 1, black 0 on red, and gold 4 and 5 on black 1.
+Text that carries information uses gray 3 or lighter. black 6 measures 2.92:1
+on black 1 and is for decoration only, so it is deliberately not a pair.
 
 **Rule: no categorical colour anywhere.** Where a chart shows more than one
 category, identity comes from position, a direct text label, and a hairline

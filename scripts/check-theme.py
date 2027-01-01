@@ -59,6 +59,12 @@ verifies itself on every push.
      to silently truncate the block); and every `var(--token)` the sheet
      references resolves to a token declared in `:root`. This is the
      "guard green, page unstyled" class of failure.
+  9. The pinned text/ground pairs clear WCAG AA (4.5:1), computed from the
+     hexes `:root` declares. The pairs are a curated list of information-
+     carrying text, not every colour/background combination: black6 is
+     legal for decoration at 2.92:1 and must not fail here. Membership in
+     the palette says nothing about legibility, which is how two detail-page
+     readouts outlived the 2026-09-02 contrast sweep (Carrel #24, #31).
 
 Boundary notes, so the next hardening does not re-derive them:
   - The hex regex requires 3+ hex digits and NO trailing identifier
@@ -101,6 +107,17 @@ DEFAULT_FORK = ROOT.parent / "Carrel-calibre-web"
 
 SERIF_LEAD = '"EB Garamond Absinthe"'
 MONO_LEAD = '"JetBrains Mono"'
+
+# Text that carries information, and the ground it sits on (spec 4.2, 4.3).
+AA_RATIO = 4.5
+AA_PAIRS = (
+    ("--kngw-white", "--kngw-black1"),
+    ("--kngw-old-white", "--kngw-black1"),
+    ("--kngw-gray3", "--kngw-black1"),
+    ("--kngw-black0", "--kngw-red"),
+    ("--gold-4", "--kngw-black1"),
+    ("--gold-5", "--kngw-black1"),
+)
 
 # Spec 4.2's table plus spec 4.3's gold ramp (gold 5 is dragonYellow). The
 # spelling is pinned from the spec, not scraped from the sheet.
@@ -308,6 +325,41 @@ def var_problems(root_body, whole_css):
     return []
 
 
+def contrast_ratio(one, two):
+    """WCAG 2.1 contrast between two #rrggbb colours."""
+    def luminance(hexcolour):
+        channels = [int(hexcolour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = (
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            for c in channels
+        )
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    light, dark = sorted((luminance(one), luminance(two)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def contrast_problems(root_body):
+    """Guarantee 9: every pinned text/ground pair clears AA."""
+    declared = dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})(?![\w-])", root_body))
+    problems = []
+    for text, ground in AA_PAIRS:
+        missing = [t for t in (text, ground) if t not in declared]
+        if missing:
+            problems.append(
+                "contrast pair %s on %s: :root has no hex for %s"
+                % (text, ground, ", ".join(missing))
+            )
+            continue
+        ratio = contrast_ratio(declared[text], declared[ground])
+        if ratio < AA_RATIO:
+            problems.append(
+                "%s on %s is %.2f:1, below the %.1f:1 AA floor"
+                % (text, ground, ratio, AA_RATIO)
+            )
+    return problems
+
+
 def raw_hex_problems(rules):
     """Guarantee 2: no raw hex anywhere outside :root, declared or not."""
     found = find_tokens(HEX, rules)
@@ -336,6 +388,7 @@ def check_sheet(raw_css):
             )
         problems.extend(raw_hex_problems(rules))
         problems.extend(var_problems(root_body, css))
+        problems.extend(contrast_problems(root_body))
 
     # The sheet as a whole (rules and :root together) stays inside the
     # pinned spec palette, in hex notation only.
@@ -440,6 +493,10 @@ GOOD_SHEET = """/* caliBlur, rgb() and #658594 are fine
    in a comment */
 :root {
     --ink: #c5c9c5;
+    --kngw-black0: #0d0c0c; --kngw-black1: #12120f;
+    --kngw-white: #c5c9c5; --kngw-old-white: #c8c093;
+    --kngw-gray3: #7a8382; --kngw-red: #c4746e;
+    --gold-4: #a89571; --gold-5: #c4b28a;
     --serif: "EB Garamond Absinthe", serif;
     --mono: "JetBrains Mono", monospace;
 }
@@ -467,6 +524,28 @@ def selftest():
         return check_sheet(GOOD_SHEET.replace("--ink:", extra + " --ink:", 1))
 
     expect_clean("the good sheet is clean", check_sheet(GOOD_SHEET))
+
+    # Contrast: known ratios (spec 4.3's table), then a palette-legal colour
+    # too dim for its pair, on either side, and a pair with no colour at all.
+    for one, two, want in (
+        ("#000000", "#ffffff", 21.0), ("#8a7853", "#12120f", 4.37),
+        ("#12120f", "#a89571", 6.44), ("#0d0c0c", "#c4746e", 5.65),
+    ):
+        got = contrast_ratio(one, two)
+        checks.append(("contrast %s/%s" % (one, two), abs(got - want) < 0.005, "%.3f" % got))
+    for token, good, dim in (
+        ("--kngw-gray3", "#7a8382", "#625e5a"), ("--gold-4", "#a89571", "#8a7853"),
+        ("--kngw-black1", "#12120f", "#393836"),
+    ):
+        expect(
+            token + " too dim refused",
+            check_sheet(GOOD_SHEET.replace("%s: %s" % (token, good), "%s: %s" % (token, dim))),
+            token, "AA floor",
+        )
+    expect(
+        "contrast pair without a colour refused",
+        check_sheet(GOOD_SHEET.replace("--gold-5: #c4b28a;", "")), "contrast pair", "--gold-5",
+    )
 
     # Notations: the old wordlist and the rgb/hsl-only regex let these through.
     for name in ("whitesmoke", "fuchsia", "gainsboro", "rebeccapurple"):
@@ -559,9 +638,11 @@ def selftest():
     ):
         expect("line number: " + name, with_rule(rule), name, at)
     expect("line number inside :root", with_root("--evil: #ff0000;"), ":root declares", "line 4)")
+    first = GOOD_SHEET.count("\n") + 1
     expect(
         "repeats share one entry",
-        with_rule("a { color: #658594; }\nb { color: #658594; }"), "#658594 (lines 9, 10)",
+        with_rule("a { color: #658594; }\nb { color: #658594; }"),
+        "#658594 (lines %d, %d)" % (first, first + 1),
     )
 
     # The logo.
@@ -635,7 +716,10 @@ def main() -> int:
         print("note:", n)
     if fails:
         return 1
-    parts = ["%d palette hexes pinned" % len(PALETTE), "sheet and logo closed over them"]
+    parts = [
+        "%d palette hexes pinned" % len(PALETTE), "sheet and logo closed over them",
+        "%d text pairs clear AA" % len(AA_PAIRS),
+    ]
     print("OK: " + ", ".join(parts + verified))
     return 0
 

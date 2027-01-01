@@ -1,4 +1,31 @@
 # Patchnotes
+## 0.9.13 (2027-01-01): Keep stock Bootstrap colours and low-contrast text off the page
+
+Ships with fork 0.6.56, which vendors this stylesheet.
+
+- **Stock colours no longer show through (#23).** Bootstrap's longer selectors
+  were beating the sheet. Pagination flashed light grey and blue on hover, the
+  admin panels were light grey under light text, disabled inputs were near
+  white, and pressed or disabled buttons went grey, cyan or blue. Each now has a
+  rule of matching length in Dragon colours.
+- **The same fault in places the issue did not list.** Table rules, count
+  badges, dialog headers and close buttons, the admin headings, the series line
+  under a cover, and a few hairlines were also stock colours.
+- **Detail-page values are as readable as their labels (#24).** The series
+  count, page count, reading progress, highlight count and Archive label move
+  from 2.92:1 to 4.82:1 contrast. The series position, such as `#1`, now takes
+  the grey it was always meant to have.
+- **The guard checks contrast (#31).** Six pairs of text and background colour
+  must reach 4.5:1, computed from the hexes in `:root`. Statistics figures use
+  tabular numerals, so they line up.
+- **The spec records the fork's 0.6.55 contract (#11).** Custom columns on the
+  book page come from cquarry, the reader checks a device position before
+  opening at it, and the cquarry floor is 3.21.1.
+
+Checked in Chrome on 16 live pages, with hover, focus, pressed and disabled
+states forced: no colour outside the palette. The 404 page is not covered. It
+does not load this stylesheet.
+
 ## 0.9.12 (2027-01-01): Close the theme guard's bypasses and check vendored CSS in CI
 
 Guard and linter only. The stylesheet is unchanged.

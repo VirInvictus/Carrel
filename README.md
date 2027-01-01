@@ -94,11 +94,12 @@ none): it runs `scripts/check-theme.py`, the same file `just check` runs,
 whose docstring is the authoritative list. It pins the 31-hex palette across
 the stylesheet and the logo, refuses rgb()/hsl()/named-colour and modern
 functional notations, pins both font-stack leads, forbids caliBlur selectors,
-runs structural sanity (braces, var() resolution, raw-hex refusal), and
-self-tests the guard itself. CI checks the fork out beside this repo and
-byte-compares its vendored stylesheet and icon too (Carrel CI reddening on fork
-drift is the designed signal); the rendered icon.png/favicon.ico pair additionally needs
-rsvg-convert and magick, so that last check is a local `just check` one.
+runs structural sanity (braces, var() resolution, raw-hex refusal), holds the
+pinned text colours to WCAG AA contrast, and self-tests the guard itself. CI
+checks the fork out beside this repo and byte-compares its vendored stylesheet
+and icon too (Carrel CI reddening on fork drift is the designed signal); the
+rendered icon.png/favicon.ico pair additionally needs rsvg-convert and magick,
+so that last check is a local `just check` one.
 
 ## Screenshots
 
@@ -116,7 +117,7 @@ coupled by design: the images are the fork's, the contract is here.
 
 ## Status
 
-v0.9.12. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
+v0.9.13. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
 before 1.0: the sign-off boxes and opportunistic items. `patchnotes.md` has
 the history, newest first.
 
