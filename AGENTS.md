@@ -24,10 +24,11 @@ All code lives in the fork.
 1. **Never write to `metadata.db`.** Not from code, not from tests, not "just
    to check something". The fork attaches it `mode=ro` (spec §7); keep that
    invariant. Library writes go through the curation workflow
-   (`~/docs/Calibre Library/CLAUDE.md`), never through this project.
+   (`~/docs/Calibre Library/AGENTS.md`), never through this project.
 2. **All fork work happens on the `smallscope` branch** (cut from tag
    `0.6.26`). Never commit to `master`; it tracks upstream. Rebases onto new
-   upstream tags are deliberate events (spec §3), not routine pulls.
+   upstream tags are deliberate events (spec §3), not routine pulls. Upstream
+   0.6.28 moved to Bootstrap 5, so fixes are ported one at a time instead.
 3. **The theme's canonical copy is `theme/kanagawa-dragon.css` in THIS repo.**
    The fork's `cps/static/css/` copy is vendored via `just sync-theme`; never
    hand-edit it there.
@@ -57,6 +58,10 @@ All code lives in the fork.
   unreachable by a colour generator, vendor selectors outrank hand-written
   polish, and a generator that knows one colour notation silently skips the
   others).
+- **Figures read as data are mono.** EB Garamond Absinthe has only old-style
+  numerals; asking it for lining ones changes nothing (spec §4.4).
+- **Check phone width too.** Stock Bootstrap has colours that only appear below
+  768px, and a desktop-only check has missed them.
 - **Ledgers, not cards.** Shared hairline rules, 3px radius, no drop shadows,
   no hover lift. Covers are presented by alignment and space.
 - **Two type registers.** Serif for prose, titles and book metadata; mono for

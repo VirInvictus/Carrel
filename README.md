@@ -8,7 +8,7 @@ A single-user reading room for one curated Calibre library, built on
 [calibre-web](https://github.com/janeczku/calibre-web).
 
 A carrel is a private desk in a library. That is the design brief: no accounts,
-no sharing, no dashboard. One reader, 7,000 books, and an interface that gets
+no sharing, no dashboard. One reader, 12,000 books, and an interface that gets
 out of the way.
 
 The register is a dark reading room wired into a terminal. Prose, titles and
@@ -47,8 +47,10 @@ screenshots and the feature tour.
   nodes are synthesised from path prefixes because only leaves are assigned.
 - **Ctrl-K** over every wing, author, series, category and page, falling
   through to a search when what you typed is not a destination.
-- **Statistics** computed live, where axes with a real distribution get charts
-  and degenerate ones get a readout line.
+- **Statistics** over the whole library: an arrivals calendar, publication back
+  to the second century, genres by decade, call numbers from A to Z, series one
+  book short, and how long the unread pile would take. Linked rows open exactly
+  the books they count.
 - **Read status from the library, read-only.** An enumeration column (To Read /
   Reading / Read / DNF) rendered as a badge and never written back; status
   belongs to the curation workflow, not the web app.
@@ -117,7 +119,7 @@ coupled by design: the images are the fork's, the contract is here.
 
 ## Status
 
-v0.9.14. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
+v0.9.15. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
 before 1.0: the sign-off boxes and opportunistic items. `patchnotes.md` has
 the history, newest first.
 

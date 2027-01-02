@@ -1,4 +1,20 @@
 # Patchnotes
+## 0.9.15 (2027-01-01): Bring the docs up to date with the library and upstream
+
+Documentation only. Ships with fork 0.6.59, which carries the other half.
+
+- **The spec says how upstream is followed.** The base stays at calibre-web
+  0.6.26 and fixes are ported by hand, because 0.6.28 moved to Bootstrap 5 and
+  this stylesheet is written for Bootstrap 3. It is reviewed through 0.6.28.
+- **Stale figures corrected.** The library has 12,329 books and 34 wings, not
+  7,200 and 31. The search counts from July keep their date, with today's beside
+  them.
+- **Stale claims corrected.** cquarry now evaluates the LCC column itself, and the
+  library's rules live in its `AGENTS.md`.
+- **Two lessons written down:** figures read as data are mono, and colour checks
+  need a phone width as well as a desktop one.
+- **The README describes the new statistics page,** and its screenshots are new.
+
 ## 0.9.14 (2027-01-01): Style the new statistics page and the error page
 
 Ships with fork 0.6.58, which vendors this stylesheet and rebuilds

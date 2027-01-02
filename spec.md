@@ -3,7 +3,7 @@
 The contract for the Kanagawa Dragon calibre-web theme and its companion fork.
 Read this before changing semantics in either repo.
 
-Last revised: 2027-01-01 (v0.9.14). Companion repo: `Carrel-calibre-web`
+Last revised: 2027-01-01 (v0.9.15). Companion repo: `Carrel-calibre-web`
 (fork of `janeczku/calibre-web`; all code changes live there on the
 `smallscope` branch). This repo holds the theme source, the documentation
 contract, and glue tooling.
@@ -16,8 +16,8 @@ code identifiers and historical release records are exempt.
 
 ## 1. Purpose
 
-A personal web front-end for Brandon's curated Calibre library (7,200+ books,
-single-tag dot taxonomy, 31 virtual-library wings, validator-enforced metadata)
+A personal web front-end for Brandon's curated Calibre library (12,300+ books,
+single-tag dot taxonomy, 34 virtual-library wings, validator-enforced metadata)
 that:
 
 1. Looks like the rest of his environment (Kanagawa Dragon), is warm and
@@ -62,12 +62,19 @@ and safe to touch.
 ## 3. Base version and upstream policy
 
 - Base: calibre-web `0.6.26` (tag), Python 3.15 venv at `~/.local/share/carrel/venv/`.
+- **The base stays put and fixes are ported** (decided 2027-01-01). Upstream
+  0.6.28 rebuilt every template on Bootstrap 5 and moved them into
+  `cps/themes/`. The sheet (§4) is written against Bootstrap 3, so that move is a
+  rewrite of the theme, not a rebase. Each new upstream tag is read commit by
+  commit, and a fix is ported when it reaches a surface this fork serves, with a
+  test and the upstream hash in the patchnotes. Reviewed through 0.6.28 (fork
+  0.6.57).
 - Versioning: the fork tracked upstream's number until 0.6.28, when it began
   carrying its own `STABLE_VERSION` in `cps/constants.py` (leapfrogging
   upstream's in-flight 0.6.27b); this repo's release identity lives in
   `VERSION`. Each moves only when its own release is cut.
-- Upstream rebases are deliberate, not automatic: fetch upstream, read the
-  release notes, rebase `smallscope` onto the new tag, re-run the fork tests,
+- If a rebase is ever wanted, it is deliberate, not automatic: fetch upstream,
+  read the release notes, rebase `smallscope` onto the new tag, re-run the fork tests,
   re-verify the feature-removal list (section 6) against new UI surface.
 - License: GPL-3.0 in both repos (calibre-web is GPL-3.0; the theme targets
   its templates, so everything stays aligned).
@@ -377,9 +384,9 @@ spec carries the contract for both repos and this swap had none of it: since
 - Custom columns on the detail page come from `build_detail()`, composite
   columns included. The read column keeps its own badge (§5) and
   `config_columns_to_ignore` applies. Empty values render nothing. cquarry's
-  template evaluator does not cover Calibre's whole template language: the
-  adapter resolves `{identifiers:select(key)}` itself, and any other function
-  renders nothing rather than an unevaluated value.
+  template evaluator does not cover Calibre's whole template language. Since
+  3.22.0 it selects a single identifier, and a template it cannot evaluate is
+  empty both here and in search, never a raw value.
 - In the app DB by design: the state behind the hot/downloaded/archived
   grids (download counts, user downloads, archived state), kobo (off), and
   everything else in calibre-web's own `app.db`.
@@ -408,7 +415,7 @@ backup, single transaction, validator to 0 errors).
 
 ### 8.1 The problem
 
-The library's 31 wings live as Calibre search expressions in the
+The library's wings (34 on 2027-01-01) live as Calibre search expressions in the
 `virtual_libraries` key of `metadata.db`'s `preferences` table. Stock
 calibre-web never reads that table (confirmed: zero references) and offers
 only its own shelf system, which duplicates curation state.
@@ -499,7 +506,8 @@ reopens each one.
 - Coverage contract: enum linked-query projection (5.2/5.3), Read/Unread
   filters, the write-guard (toggle endpoint refuses), wing evaluation and
   mtime cache invalidation, and Flask test-client smoke checks (detail page
-  renders the badge; `/wings/<name>` renders; disabled routes 404).
+  renders the badge; `/wings/<name>` renders; disabled routes 404), every search
+  the statistics page links to (§12.1), and each ported upstream fix (§3).
 - Never test against the real library with anything write-capable. Read-only
   verification against the real library is allowed and expected (section 10).
 
@@ -673,6 +681,9 @@ exactly. `King` 3180, `author:"King"` 55, `title:Dune` 11,
 `tags:Fic.Fantasy` 1368, `rating:>=4` 130, `author:King AND title:Tower` 1,
 and `#audience:Rin` 244.
 
+Those figures date from 2026-07, at 7,257 books. On 2027-01-01, at 12,329 books,
+the same queries return 4095, 100, 12, 2186, 133, 1 and 377.
+
 ### 13.2 The contract
 
 The search bar evaluates through cquarry's `SearchEngine`, the same engine §8
@@ -682,7 +693,7 @@ cquarry, including cquarry's documented deviations (stdlib `re`, `unicodedata`
 rather than ICU, anchored `tags:`).
 
 A bare term keeps Calibre's semantics: substring across title, authors,
-author_sort, series, publisher, tags, and comments. This is why `King` returns
+author_sort, series, publisher, tags, and comments. This is why `King` returned
 3180 rather than 61; it matches "sorcerer-**king**" and equally "ma**king**"
 and "as**king**" inside comments. That breadth is Calibre-faithful and is
 accepted as the cost of parity.
