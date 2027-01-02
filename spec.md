@@ -3,7 +3,7 @@
 The contract for the Kanagawa Dragon calibre-web theme and its companion fork.
 Read this before changing semantics in either repo.
 
-Last revised: 2027-01-01 (v0.9.13). Companion repo: `Carrel-calibre-web`
+Last revised: 2027-01-01 (v0.9.14). Companion repo: `Carrel-calibre-web`
 (fork of `janeczku/calibre-web`; all code changes live there on the
 `smallscope` branch). This repo holds the theme source, the documentation
 contract, and glue tooling.
@@ -86,7 +86,8 @@ One recorded exception: the simple-theme surface (`/basic`, `/basic_book`,
 `basic_layout`) loads only stock `basic.css` and is not themed. Decision
 2026-09-14 (#106): /basic is not a device surface; the Oasis reads through
 Calibre's own web server and KOReader's Calibre integration, so nothing rides
-on it. "Single sheet" in this section means the app surfaces.
+on it. "Single sheet" in this section means the app surfaces. The error page
+extends no layout but does load the sheet, last, as the layout does.
 
 This is the same move the GTK side of the portfolio made when it dropped
 libadwaita: stop overriding a vendor theme and own the surface instead. The
@@ -191,7 +192,7 @@ it, nothing links to it; the borrowing is structural only.
 3. **Ledgers, not cards.** Rows share hairline borders (dragonBlack5) and
    align to a common grid. No filled floating tiles, no drop shadows, no hover
    lift. `--radius` is 3px everywhere; the chart micro-radii (`.stat-track`,
-   `.hour-bar` at 2px) are the recorded exception, because 3px on an 8px bar
+   `.hour-bar` and `.cell` at 2px) are the recorded exception, because 3px on an 8px bar
    is half its height. A cover is presented by spacing and
    alignment, not by a raised surface. *(This reverses the Phase 1 cover
    treatment, deliberately.)*
@@ -201,6 +202,8 @@ it, nothing links to it; the borrowing is structural only.
    instrumentation. One deliberate boundary case, recorded: the book grid's
    series line rides the mono register (it is a locator line, sibling to the
    counts), while the detail page's series statement is serif book metadata.
+   Figures read as data are always mono. EB Garamond Absinthe draws only
+   old-style numerals, whatever the numeral features ask for.
 5. **Readability beats density.** Still a reading room. §12 is the one
    dashboard surface, and it is built from readout rows rather than gauges.
 
@@ -417,7 +420,8 @@ only its own shelf system, which duplicates curation state.
   **cquarry's search engine** (`search(expr) -> set[int]`, a
   stdlib-faithful port of Calibre's expression grammar including `vl:`
   references, so the self-referential Unsorted wing parses correctly).
-  The fork's floor is cquarry 3.21.1, the version its CI pins. The
+  The fork's floor is cquarry 3.22.0, the version its CI pins: composite
+  columns need it to select a single identifier. The
   `safe_regex` screen over the `search:`/`vl:` bodies the search bar expands
   needs 2.19.2, and the reader's position check (§8.5) needs 3.15.0; the
   sidebar's own evaluation is unscreened (§13.2). It installs
@@ -578,49 +582,73 @@ localhost binding. That exception survives on narrower ground, stated once in
 
 ## 12. Statistics
 
-Two surfaces, both computed live from `metadata.db` under the §7 read-only
+Two surfaces, both computed from `metadata.db` under the §7 read-only
 guarantee: a compact readout strip on the front page, and a full `/statistics`
 page.
 
 ### 12.1 What is worth showing
 
-Measured against the real library (7,257 books) rather than assumed. Axes with
-a real distribution get a chart; degenerate axes get a one-line readout, because
-a chart of a 98%/2% split is a chart that looks broken:
+Measured against the real library (12,329 books, 2027-01-01) rather than
+assumed. An axis with a real distribution gets a chart. A degenerate axis gets a
+one-line readout, because a chart of a 99%/1% split looks broken.
 
-| Charted | Readout only (and why) |
+| Part of the page | What it holds |
 | --- | --- |
-| Publication by decade (2453 / 1596 / 1182 / 702 / 439 / 256) | Ratings: 149 of 7,257 rated (2%) |
-| Genre spine: Fic 3440, NonFic 3004, Gaming 813, over 426 tags | Reading status: 98% To Read |
-| Top authors (5,700), series (804), publishers (1,456) | Source: 96% Anna's Archive |
-| Formats: EPUB 4845, PDF 2302, DJVU 99, MOBI 10, AZW3 4 | Date Read: 39 books populated |
-| Acquisition strip, 161 days | |
-| Hour-of-day acquisition (peak 02:00, 664 books) | |
-| Wing composition, reusing §8 | |
+| Headline | Books, pages, authors, series, publishers, disk space |
+| The unread pile | Years to read it at 50 pages a day, and at the pace of the dated finishes |
+| Readouts | Status (99% To Read), rated (1.2%), source, languages (99.7% English), identifier coverage, acquisition span |
+| Arrivals | A calendar for each of the last three years with arrivals; hour totals over an hour-by-weekday grid |
+| Publication | One column per year from 1900; centuries before that; the oldest works; the twelve largest genres by period |
+| The shelves | LCC classes A to Z and the largest subclasses; page lengths; genres; formats by count and by disk space |
+| People and series | Authors, translators, largest series, series missing one number, publishers, record holders |
 
-These counts are a snapshot taken 2026-07-24 and will drift; they are recorded
-to justify the charted/readout split, not as fixtures.
+The figures are a snapshot. They justify the split between charts and readouts
+and are not fixtures.
+
+Rules for the numbers:
+
+- **Local time.** Calibre stores timestamps in UTC, with or without the offset
+  written out, and reads a bare one as UTC. Every arrival figure converts to the
+  server's local time. cquarry's `date:` search counts UTC days, so calendar
+  days carry no link: the two would disagree.
+- **A linked row finds exactly the books it counts.** A metric attaches a search
+  only where the search returns that count. The fork tests check every one.
+- **Nothing is silently dropped.** Books with no publication date (Calibre's
+  year 101) are left out of the timeline, and everything dated is in it. Page
+  counts belonging to deleted books are ignored.
+- **Calendar steps split the active days into fifths,** because the busiest day
+  is hundreds of times a quiet one. The legend states each range. Everywhere
+  else a step is a share of that chart's maximum, or of the row's for genres.
+- **Two figures rest on stated assumptions:** 50 pages a day, and a leaf 0.1 mm
+  thick for the metres of shelf. Both are constants in `cps/stats.py`. No pace is
+  given with under a year of finish dates.
 
 ### 12.2 Rendering
 
-Hand-rolled CSS bars and inline SVG. No charting dependency, matching the
+Hand-rolled CSS bars and grids. No charting dependency, matching the
 "stdlib-lean, no framework" posture of the rest of the portfolio. Every chart
 obeys the §4.3 ramp rule: sequential gold for magnitude, position and direct
 labels for identity, never colour alone.
 
+Cells too small to label carry their reading in `data-tip`. `stats.js` shows it
+in the line above the chart on hover, focus or tap, instead of a floating box.
+The page is complete without the script. The heat grids are real tables, and
+the calendar has a hidden list of monthly totals, so a screen reader gets the
+numbers too.
+
 ### 12.3 Boundary
 
-`cps/stats.py` holds headless metric functions returning plain dicts; templates
-render them. No metric function prints, formats, or knows about HTML.
+`cps/stats.py` holds headless metric functions returning plain data; the
+template renders them. No metric function prints, formats, or knows about HTML.
+A row names its destination as an entity id, a category or a search query, and
+the template builds the address. `cps/lcc.py` holds the classification names.
 
 cquarry's `modes/stats.py` is **not** reused: it prints ANSI to stdout and is
 presentation-coupled. The queries here are written fresh and credit that
-lineage, with one ride-along: the acquisition-pace ledger computes through
-cquarry's headless `analytics.addition_timeline()` (fork 0.6.30), which is
-database-shaped rather than presentation-coupled. If a fourth consumer of
-library metrics appears, extracting a headless
-metrics layer becomes the right call; three is the point at which it gets
-raised, not acted on.
+lineage. Series gaps come from cquarry through `cps/series_info.py`, and custom
+columns through its `load_custom_column()`. If a fourth consumer of library
+metrics appears, extracting a headless metrics layer becomes the right call;
+three is the point at which it gets raised, not acted on.
 
 ## 13. Search parity
 

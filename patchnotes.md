@@ -1,4 +1,26 @@
 # Patchnotes
+## 0.9.14 (2027-01-01): Style the new statistics page and the error page
+
+Ships with fork 0.6.58, which vendors this stylesheet and rebuilds
+`/statistics`.
+
+- **Styles for the new statistics page.** Heat grids for the calendar, the hours
+  and the genres, a column for every publication year, paired ledgers, and a
+  reading line above each chart. Everything stays on the gold ramp.
+- **The error page is themed (#33).** A mistyped or sealed address showed a light
+  grey page with teal links.
+- **Statistics figures line up.** 0.9.13 said they did, and they did not: EB
+  Garamond Absinthe has no lining numerals to switch to. Headline figures are
+  now mono, like every other count.
+- **Two stock colours at phone width.** The search box had white lines above and
+  below it, and the current menu item was light grey.
+- **The spec describes what ships.** Section 12 is rewritten around the new page,
+  including its rules on local time and linked rows, and the cquarry floor is
+  3.22.0 (#34).
+
+Checked in Chrome at desktop and phone width with hover, focus, pressed and
+disabled states forced: no colour outside the palette.
+
 ## 0.9.13 (2027-01-01): Keep stock Bootstrap colours and low-contrast text off the page
 
 Ships with fork 0.6.56, which vendors this stylesheet.

@@ -117,7 +117,7 @@ coupled by design: the images are the fork's, the contract is here.
 
 ## Status
 
-v0.9.13. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
+v0.9.14. Phases 0 through 13 are complete. `roadmap.md` tracks what remains
 before 1.0: the sign-off boxes and opportunistic items. `patchnotes.md` has
 the history, newest first.
 
